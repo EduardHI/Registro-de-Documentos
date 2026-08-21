@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Registro de Documentos — Harinas del Istmo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#070B14;
+    --panel:#101A2C;
+    --panel-alt:#141F34;
+    --line:#22314A;
+    --line-soft:#1A2740;
+    --text:#E7ECF5;
+    --muted:#8A97AE;
+    --gold:#D6A544;
+    --cyan:#4FE0C8;
+    --danger:#FF6B6B;
+    --warning:#F4B73F;
+    --special:#7C9CFF;
+    --success:#35D399;
+    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 30px -14px rgba(0,0,0,0.6);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(79,224,200,0.07), transparent 40%),
+      radial-gradient(circle at 100% 20%, rgba(214,165,68,0.08), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 34px),
+      var(--bg);
+    font-family:'Inter',sans-serif;
+    color: var(--text);
+    min-height:100vh;
+    padding-bottom: 60px;
+  }
+  .wrap{ max-width: 1180px; margin:0 auto; padding: 0 20px; }
+
+  header.top{
+    padding: 22px 0 0;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(16,26,44,0.9), rgba(16,26,44,0.4));
+  }
+  .headrow{ display:flex; align-items:center; gap:16px; padding-bottom:18px; flex-wrap:wrap;}
+  .logo{
+    width:46px; height:46px; border-radius:12px;
+    background: #F4F1E7;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 0 1px rgba(214,165,68,0.35), 0 8px 20px -8px rgba(214,165,68,0.5);
+    flex-shrink:0; overflow:hidden;
+  }
+  .logo img{ width:100%; height:100%; object-fit:cover; }
+  .titles{ flex:1; min-width:220px; }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 24px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .sub{ color: var(--muted); font-size:13px; margin-top:3px;}
+
+  .live-pulse{
+    display:flex; align-items:center; gap:7px; font-size:12px; color: var(--cyan);
+    font-family:'JetBrains Mono',monospace; padding: 7px 12px; border:1px solid rgba(79,224,200,0.25);
+    border-radius:20px; background: rgba(79,224,200,0.06);
+  }
+  .dot{ width:7px; height:7px; border-radius:50%; background: var(--cyan); box-shadow:0 0 8px var(--cyan); animation: pulse 1.8s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+  .lockbtn{
+    display:flex; align-items:center; gap:7px; font-size:12px; font-family:'JetBrains Mono',monospace;
+    padding:7px 12px; border-radius:20px; border:1px solid var(--line); background: var(--panel-alt);
+    color: var(--muted); cursor:pointer;
+  }
+  .lockbtn.unlocked{ color: var(--success); border-color: rgba(53,211,153,0.35); background: rgba(53,211,153,0.06); }
+
+  nav.tabs{ display:flex; gap:4px; padding-top: 4px; }
+  .tab-btn{
+    background:none; border:none; color: var(--muted); font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+    padding: 10px 16px; cursor:pointer; border-bottom: 2px solid transparent; letter-spacing:.01em;
+  }
+  .tab-btn.active{ color: var(--text); border-bottom-color: var(--gold); }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  .toolbar{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin: 22px 0 16px; }
+  select, input[type=text], input[type=date], input[type=number], input[type=month], input[type=password]{
+    font-family:'Inter',sans-serif;
+    border:1px solid var(--line);
+    background: var(--panel-alt);
+    border-radius:8px;
+    padding:9px 12px;
+    font-size:14px;
+    color: var(--text);
+    color-scheme: dark;
+  }
+  select:focus, input:focus{ outline:2px solid rgba(214,165,68,0.35); border-color:var(--gold); }
+
+  .btn{
+    font-family:'Inter',sans-serif;
+    border:none; border-radius:8px; padding:10px 16px;
+    font-size:14px; font-weight:600; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+    transition: transform .05s ease, filter .15s ease;
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn-primary{ background: var(--gold); color: #1a1206; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-cyan{ background: var(--cyan); color: #06231d; }
+  .btn-cyan:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background: transparent; border:1px solid var(--line); color: var(--text); }
+  .btn-ghost:hover{ background: var(--panel-alt); }
+  .btn-danger{ background: transparent; color: var(--danger); border:1px solid rgba(255,107,107,0.3);}
+  .btn-danger:hover{ background: rgba(255,107,107,0.08); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .stat-row{ display:flex; gap:14px; margin: 4px 0 20px; flex-wrap:wrap; }
+  .stat{ background: var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 18px; box-shadow: var(--shadow); min-width:150px; }
+  .stat .label{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600;}
+  .stat .value{ font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600; margin-top:2px;}
+  .stat .value.gold{ color: var(--gold);} .stat .value.cyan{ color: var(--cyan);} .stat .value.danger{ color:var(--danger);}
+
+  table{ width:100%; border-collapse: collapse; background: var(--panel); border-radius:12px; overflow:hidden; box-shadow: var(--shadow);}
+  thead th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+    color: var(--muted); font-weight:700; padding: 12px 14px; background: var(--panel-alt);
+    border-bottom:1px solid var(--line);
+  }
+  tbody td{ padding: 10px 14px; font-size:14px; border-bottom:1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background: rgba(214,165,68,0.03); }
+  .monto{ font-family:'JetBrains Mono', monospace; font-weight:500; }
+  .firma-pendiente{ color: var(--warning); font-size:12px; font-weight:600; display:flex; align-items:center; gap:5px;}
+  .firma-hecha{ color: var(--success); font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;}
+  .firma-hecha img{ height:26px; border-bottom:1px solid var(--line); filter: invert(1);}
+  .row-actions{ display:flex; gap:6px; }
+  .icon-btn{ background:none; border:none; cursor:pointer; padding:6px; border-radius:6px; color: var(--muted); font-size:15px;}
+  .icon-btn:hover{ background: var(--panel-alt); color: var(--text); }
+
+  .badge{ font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; display:inline-block; letter-spacing:.02em; }
+  .badge-factura{ background: rgba(79,224,200,0.1); color: var(--cyan); border:1px solid rgba(79,224,200,0.25);}
+  .badge-nota_credito{ background: rgba(244,183,63,0.12); color: var(--warning); border:1px solid rgba(244,183,63,0.3);}
+  .badge-anulada{ background: rgba(255,107,107,0.1); color: var(--danger); border:1px solid rgba(255,107,107,0.3); text-decoration: line-through;}
+  .badge-especial{ background: rgba(124,156,255,0.12); color: var(--special); border:1px solid rgba(124,156,255,0.3);}
+
+  .empty{ text-align:center; padding: 50px 20px; color: var(--muted); }
+
+  .modal-bg{ position:fixed; inset:0; background: rgba(4,7,14,0.7); backdrop-filter: blur(3px); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .modal-bg.show{ display:flex; }
+  .modal{ background: var(--panel); border:1px solid var(--line); border-radius: 14px; width:100%; max-width: 460px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); max-height:90vh; overflow-y:auto;}
+  .modal h2{ font-family:'Space Grotesk',sans-serif; font-size:19px; margin: 0 0 4px;}
+  .modal .desc{ font-size:13px; color:var(--muted); margin-bottom:16px;}
+  .field{ margin-bottom:12px; display:flex; flex-direction:column; gap:5px;}
+  .field label{ font-size:12px; font-weight:600; color: var(--muted);}
+  .field input, .field select{ width:100%; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px;}
+
+  .firma-modal{ max-width:520px; touch-action: none; }
+  #canvasFirma{
+    width:100%; height: 220px; border:2px dashed var(--line); border-radius:10px; touch-action:none;
+    background: repeating-linear-gradient(var(--panel-alt) 0 27px, var(--line-soft) 27px 28px);
+    display:block;
+  }
+  .firma-meta{ font-size:13px; color: var(--muted); margin-top:8px; display:flex; justify-content:space-between;}
+  .firma-info{ background: var(--panel-alt); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .facturas-list{ font-size:13px; color: var(--muted); margin-top:4px; max-height:100px; overflow-y:auto;}
+
+  body.firma-activa{ overflow:hidden; position:fixed; width:100%; touch-action:none; }
+
+  select.tipo-select{ font-size:12px; padding:5px 8px; }
+
+  .chip{ display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:5px 10px; border-radius:16px; border:1px solid var(--line); background: var(--panel-alt); color: var(--muted); cursor:pointer;}
+  .chip:hover{ color: var(--text); border-color: var(--gold); }
+
+  .audit-item{ padding:10px 14px; border-bottom:1px solid var(--line-soft); font-size:13px; display:flex; justify-content:space-between; gap:12px;}
+  .audit-item:last-child{ border-bottom:none; }
+  .audit-accion{ font-family:'JetBrains Mono',monospace; font-size:11px; padding:2px 8px; border-radius:6px; background: var(--panel-alt); color: var(--cyan); flex-shrink:0; height:fit-content;}
+
+  .chart-box{ background: var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:20px; box-shadow: var(--shadow); }
+
+  footer{ text-align:center; font-size:12px; color: var(--muted); margin-top:36px; opacity:.6;}
+
+  @media (max-width: 720px){
+    table, thead, tbody, tr, th, td{ display:block; }
+    thead{ display:none; }
+    tbody tr{ background: var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; padding: 10px 4px; box-shadow: var(--shadow); }
+    tbody td{ border-bottom:none; display:flex; justify-content:space-between; align-items:center; padding:7px 12px;}
+    tbody td::before{ content: attr(data-label); font-weight:700; font-size:11px; text-transform:uppercase; color: var(--muted); letter-spacing:.05em;}
+    .row-actions{ justify-content:flex-end; width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="headrow">
+      <div class="logo"><img src="/assets/logo.png" alt="Harinas del Istmo"></div>
+      <div class="titles">
+        <div class="eyebrow">Harinas del Istmo ⇄ Departamento de Mantenimiento</div>
+        <h1>Registro de Documentos</h1>
+        <div class="sub">Control digital en tiempo real.</div>
+      </div>
+      <div class="live-pulse"><span class="dot"></span> Sincronizado</div>
+      <button class="lockbtn" id="btnLock">🔒 Modo edición</button>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="registro">Registro</button>
+      <button class="tab-btn" data-tab="gastos">Gastos por proveedor</button>
+      <button class="tab-btn" data-tab="auditoria">Auditoría</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== TAB: REGISTRO ===== -->
+  <div class="tab-panel active" id="tab-registro">
+    <div class="toolbar" style="margin-top:22px;">
+      <input type="month" id="selectMes">
+      <div id="chipsMeses" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <button class="btn btn-primary" id="btnNueva">+ Nuevo documento</button>
+      <button class="btn btn-cyan" id="btnExportar">⬇ Exportar a Excel</button>
+      <div style="flex:1"></div>
+      <input type="text" id="buscador" placeholder="Buscar (últimos 5 meses)..." style="min-width:230px;">
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="label">Documentos del mes</div><div class="value" id="statCount">0</div></div>
+      <div class="stat"><div class="label">Total neto</div><div class="value gold" id="statTotal">$0.00</div></div>
+      <div class="stat"><div class="label">Pendientes de firma</div><div class="value danger" id="statPend">0</div></div>
+      <div class="stat" id="statSelWrap" style="display:none;">
+        <div class="label">Seleccionadas</div>
+        <div class="value cyan" id="statSel">0</div>
+      </div>
+    </div>
+
+    <div id="barraSeleccion" style="display:none; margin-bottom:14px;">
+      <button class="btn btn-cyan" id="btnFirmarGrupo">✍️ Firmar seleccionadas</button>
+      <button class="btn btn-ghost" id="btnLimpiarSeleccion">Limpiar selección</button>
+    </div>
+
+    <div id="contenedorTabla"></div>
+  </div>
+
+  <!-- ===== TAB: GASTOS ===== -->
+  <div class="tab-panel" id="tab-gastos">
+    <div class="toolbar" style="margin-top:22px;">
+      <span style="color:var(--muted); font-size:13px;">Mostrando gastos netos (excluye anuladas y casos especiales) del mes:</span>
+      <strong id="mesGastosLabel" style="font-family:'Space Grotesk',sans-serif;"></strong>
+    </div>
+    <div class="chart-box"><canvas id="chartGastos" height="90"></canvas></div>
+    <div id="tablaGastos"></div>
+  </div>
+
+  <!-- ===== TAB: AUDITORÍA ===== -->
+  <div class="tab-panel" id="tab-auditoria">
+    <div class="toolbar" style="margin-top:22px;">
+      <span style="color:var(--muted); font-size:13px;">Últimos cambios registrados en el sistema (creaciones, ediciones, firmas, eliminaciones).</span>
+    </div>
+    <div class="chart-box" style="padding:0;" id="listaAuditoria"></div>
+  </div>
+
+  <footer>Harinas del Istmo · Registro de Documentos · Sincronización en red local</footer>
+</div>
+
+<!-- Modal: identificación de usuario -->
+<div class="modal-bg" id="modalUsuario">
+  <div class="modal">
+    <h2>¿Quién está usando el registro?</h2>
+    <div class="desc">Solo para dejar constancia en el historial de cambios. No es una contraseña.</div>
+    <div class="field"><input type="text" id="inUsuarioSesion" placeholder="Tu nombre"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnOmitirUsuario">Omitir</button>
+      <button class="btn btn-primary" id="btnContinuarUsuario">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: nuevo / editar documento -->
+<div class="modal-bg" id="modalNueva">
+  <div class="modal">
+    <h2 id="tituloModalDoc">Registrar documento</h2>
+    <div class="desc">Se agregará al registro del mes seleccionado.</div>
+    <div class="field"><label>Tipo de documento</label>
+      <select id="inTipoDoc">
+        <option value="factura">Factura</option>
+        <option value="nota_credito">Nota de crédito</option>
+        <option value="anulada">Factura anulada</option>
+        <option value="especial">Caso especial (otro documento)</option>
+      </select>
+    </div>
+    <div class="field"><label>Fecha</label><input type="date" id="inFecha"></div>
+    <div class="field"><label>Proveedor</label><input type="text" id="inProveedor" placeholder="Nombre del proveedor"></div>
+    <div class="field"><label># Orden de compra</label><input type="text" id="inOC" placeholder="Ej. OC-1042"></div>
+    <div class="field"><label># Factura / documento</label><input type="text" id="inFactura" placeholder="Ej. F-8821"></div>
+    <div class="field"><label>Monto (USD)</label><input type="number" step="0.01" id="inMonto" placeholder="0.00"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal('modalNueva')">Cancelar</button>
+      <button class="btn btn-primary" id="btnGuardarNueva">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: firma (individual o grupal) -->
+<div class="modal-bg" id="modalFirma">
+  <div class="modal firma-modal">
+    <h2>Firma de recepción</h2>
+    <div class="desc">Entrega el dispositivo a la persona que recibe para que firme aquí.</div>
+    <div class="firma-info">
+      <div class="field" style="margin-bottom:8px;">
+        <label>Nombre de quien recibe</label>
+        <input type="text" id="inRecibidaPor" placeholder="Nombre completo">
+      </div>
+      <div class="facturas-list" id="firmaResumen"></div>
+    </div>
+    <canvas id="canvasFirma"></canvas>
+    <div class="firma-meta">
+      <span id="fechaFirmaLabel"></span>
+      <button class="btn btn-ghost" id="btnLimpiarFirma" style="padding:5px 10px; font-size:12px;">Limpiar</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal('modalFirma')">Cancelar</button>
+      <button class="btn btn-primary" id="btnGuardarFirma">Confirmar firma</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: PIN -->
+<div class="modal-bg" id="modalPin">
+  <div class="modal">
+    <h2>Modo edición</h2>
+    <div class="desc">Ingresa el PIN para poder editar, eliminar o corregir registros ya firmados.</div>
+    <div class="field"><input type="password" id="inPin" placeholder="PIN" inputmode="numeric"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal('modalPin')">Cancelar</button>
+      <button class="btn btn-primary" id="btnConfirmarPin">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const socket = io();
+let mesActual = null;
+let registros = [];
+let firmaTargetIds = [];
+let usuarioActivo = sessionStorage.getItem('usuarioActivo') || null;
+let editandoId = null;
+let unlocked = sessionStorage.getItem('unlocked') === '1';
+let seleccionadas = new Set();
+
+const $ = s => document.querySelector(s);
+
+// ---------- Utilidades ----------
+function mesKeyActual(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+function nombreMes(key){
+  const [y,m] = key.split('-');
+  const nombres = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  return `${nombres[parseInt(m,10)-1]} ${y}`;
+}
+function fmtMoney(n){ const s = Number(n||0); return (s<0?'-':'') + '$' + Math.abs(s).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function signo(tipoDoc){ if(tipoDoc==='nota_credito') return -1; if(tipoDoc==='anulada'||tipoDoc==='especial') return 0; return 1; }
+function etiquetaTipo(t){ return {factura:'Factura',nota_credito:'Nota crédito',anulada:'Anulada',especial:'Especial'}[t] || 'Factura'; }
+function escapeHtml(s){ return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function abrirModal(id){ $('#'+id).classList.add('show'); }
+function cerrarModal(id){ $('#'+id).classList.remove('show'); }
+
+// ---------- Identificación de usuario (sesión, no es login real) ----------
+function pedirUsuarioSiHaceFalta(){
+  if(usuarioActivo) return;
+  abrirModal('modalUsuario');
+}
+$('#btnContinuarUsuario').addEventListener('click', () => {
+  const v = $('#inUsuarioSesion').value.trim();
+  usuarioActivo = v || 'Invitado';
+  sessionStorage.setItem('usuarioActivo', usuarioActivo);
+  cerrarModal('modalUsuario');
+});
+$('#btnOmitirUsuario').addEventListener('click', () => {
+  usuarioActivo = 'Invitado';
+  sessionStorage.setItem('usuarioActivo', usuarioActivo);
+  cerrarModal('modalUsuario');
+});
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('#tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'gastos') cargarGastos();
+    if(btn.dataset.tab === 'auditoria') cargarAuditoria();
+  });
+});
+
+// ---------- PIN / modo edición ----------
+function actualizarLockUI(){
+  const btn = $('#btnLock');
+  if(unlocked){ btn.textContent = '🔓 Modo edición activo'; btn.classList.add('unlocked'); }
+  else { btn.textContent = '🔒 Modo edición'; btn.classList.remove('unlocked'); }
+}
+$('#btnLock').addEventListener('click', () => {
+  if(unlocked){
+    unlocked = false; sessionStorage.setItem('unlocked','0'); actualizarLockUI(); render();
+  } else {
+    $('#inPin').value=''; abrirModal('modalPin');
+  }
+});
+$('#btnConfirmarPin').addEventListener('click', async () => {
+  const pin = $('#inPin').value;
+  const res = await fetch('/api/verificar-pin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin})});
+  const data = await res.json();
+  if(data.ok){
+    unlocked = true; sessionStorage.setItem('unlocked','1'); actualizarLockUI(); cerrarModal('modalPin'); render();
+  } else {
+    alert('PIN incorrecto.');
+  }
+});
+
+// ---------- Selector de mes ----------
+async function cargarMeses(){
+  const res = await fetch('/api/meses');
+  const data = await res.json();
+  const actual = mesKeyActual();
+  $('#chipsMeses').innerHTML = data.meses.slice(0,4).map(m =>
+    `<span class="chip" onclick="irAMes('${m}')">${nombreMes(m)}</span>`
+  ).join('');
+  if(!mesActual) mesActual = actual;
+  $('#selectMes').value = mesActual;
+}
+function irAMes(m){ mesActual = m; $('#selectMes').value = m; cargarRegistros(); }
+$('#selectMes').addEventListener('change', e => { mesActual = e.target.value; seleccionadas.clear(); cargarRegistros(); });
+
+// ---------- Cargar / render tabla ----------
+async function cargarRegistros(){
+  const res = await fetch(`/api/facturas/${mesActual}`);
+  const data = await res.json();
+  registros = data.registros;
+  render();
+}
+
+function actualizarBarraSeleccion(){
+  const n = seleccionadas.size;
+  $('#barraSeleccion').style.display = n>0 ? 'block' : 'none';
+  $('#statSelWrap').style.display = n>0 ? 'block' : 'none';
+  $('#statSel').textContent = n;
+}
+
+function render(){
+  const cont = $('#contenedorTabla');
+  if(registros.length === 0){
+    cont.innerHTML = `<div class="empty">Aún no hay documentos registrados este mes.<br>Usa "+ Nuevo documento" para comenzar.</div>`;
+  } else {
+    const filas = registros.slice().reverse().map(r => {
+      const puedeFirmar = !r.firmaImg;
+      return `
+      <tr>
+        <td data-label=""><input type="checkbox" ${seleccionadas.has(r.id)?'checked':''} onchange="toggleSeleccion('${r.id}', this.checked)" ${r.firmaImg?'disabled title=\"Ya firmada\"':''}></td>
+        <td data-label="Fecha">${r.fecha || '—'}</td>
+        <td data-label="Proveedor"><strong>${escapeHtml(r.proveedor)}</strong></td>
+        <td data-label="O/C">${escapeHtml(r.oc)}</td>
+        <td data-label="Factura">${escapeHtml(r.factura)}</td>
+        <td data-label="Tipo"><span class="badge badge-${r.tipoDoc||'factura'}">${etiquetaTipo(r.tipoDoc)}</span></td>
+        <td data-label="Monto" class="monto">${fmtMoney(signo(r.tipoDoc)*(r.monto||0))}</td>
+        <td data-label="Recibida por">
+          ${r.firmaImg
+            ? `<div class="firma-hecha">✓ ${escapeHtml(r.recibidaPor||'')}<img src="${r.firmaImg}"></div><div style="font-size:11px;color:var(--muted)">${r.fechaFirma||''}</div>`
+            : `<div class="firma-pendiente">● Pendiente</div>`}
+        </td>
+        <td data-label="">
+          <div class="row-actions">
+            ${puedeFirmar ? `<button class="icon-btn" title="Firmar" onclick="abrirFirma(['${r.id}'])">✍️</button>` : ''}
+            ${unlocked ? `<button class="icon-btn" title="Editar" onclick="abrirEditar('${r.id}')">✎</button>` : ''}
+            ${unlocked && r.firmaImg ? `<button class="icon-btn" title="Quitar firma" onclick="quitarFirma('${r.id}')">↺</button>` : ''}
+            ${unlocked ? `<button class="icon-btn" title="Eliminar" onclick="eliminar('${r.id}')">🗑️</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+    cont.innerHTML = `<table><thead><tr>
+      <th></th><th>Fecha</th><th>Proveedor</th><th># O/C</th><th># Doc</th><th>Tipo</th><th>Monto</th><th>Recibida por</th><th></th>
+    </tr></thead><tbody>${filas}</tbody></table>`;
+  }
+
+  $('#statCount').textContent = registros.length;
+  $('#statTotal').textContent = fmtMoney(registros.reduce((a,r)=>a+signo(r.tipoDoc)*Number(r.monto||0),0));
+  $('#statPend').textContent = registros.filter(r=>!r.firmaImg).length;
+  actualizarBarraSeleccion();
+}
+
+function toggleSeleccion(id, checked){
+  if(checked) seleccionadas.add(id); else seleccionadas.delete(id);
+  actualizarBarraSeleccion();
+}
+$('#btnLimpiarSeleccion').addEventListener('click', () => { seleccionadas.clear(); render(); });
+$('#btnFirmarGrupo').addEventListener('click', () => { abrirFirma(Array.from(seleccionadas)); });
+
+// ---------- Verificación de duplicados ----------
+function buscarDuplicado(proveedor, factura, excluirId){
+  const p = proveedor.trim().toLowerCase(), f = factura.trim().toLowerCase();
+  return registros.find(r => r.id !== excluirId && r.proveedor.trim().toLowerCase()===p && r.factura.trim().toLowerCase()===f);
+}
+
+// ---------- Nuevo / editar documento ----------
+$('#btnNueva').addEventListener('click', () => {
+  editandoId = null;
+  $('#tituloModalDoc').textContent = 'Registrar documento';
+  $('#inTipoDoc').value = 'factura';
+  $('#inFecha').value = new Date().toISOString().slice(0,10);
+  $('#inProveedor').value = '';
+  $('#inOC').value = '';
+  $('#inFactura').value = '';
+  $('#inMonto').value = '';
+  abrirModal('modalNueva');
+});
+
+function abrirEditar(id){
+  const r = registros.find(x=>x.id===id);
+  editandoId = id;
+  $('#tituloModalDoc').textContent = 'Editar documento';
+  $('#inTipoDoc').value = r.tipoDoc || 'factura';
+  $('#inFecha').value = r.fecha;
+  $('#inProveedor').value = r.proveedor;
+  $('#inOC').value = r.oc;
+  $('#inFactura').value = r.factura;
+  $('#inMonto').value = r.monto;
+  abrirModal('modalNueva');
+}
+
+$('#btnGuardarNueva').addEventListener('click', async () => {
+  const body = {
+    tipoDoc: $('#inTipoDoc').value,
+    fecha: $('#inFecha').value,
+    proveedor: $('#inProveedor').value.trim(),
+    oc: $('#inOC').value.trim(),
+    factura: $('#inFactura').value.trim(),
+    monto: $('#inMonto').value,
+    usuario: usuarioActivo
+  };
+  if(!body.proveedor || !body.factura){ alert('Proveedor y # de documento son obligatorios.'); return; }
+
+  const dup = buscarDuplicado(body.proveedor, body.factura, editandoId);
+  if(dup){
+    const seguir = confirm(`Ya existe un documento de "${dup.proveedor}" con folio "${dup.factura}" registrado el ${dup.fecha}.\n\n¿Deseas registrarlo de todas formas?`);
+    if(!seguir) return;
+  }
+
+  if(editandoId){
+    await fetch(`/api/facturas/${mesActual}/${editandoId}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  } else {
+    await fetch(`/api/facturas/${mesActual}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  }
+  cerrarModal('modalNueva');
+  cargarRegistros();
+});
+
+// ---------- Eliminar / quitar firma ----------
+async function eliminar(id){
+  if(!confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')) return;
+  await fetch(`/api/facturas/${mesActual}/${id}?usuario=${encodeURIComponent(usuarioActivo||'')}`, { method:'DELETE' });
+  cargarRegistros();
+}
+async function quitarFirma(id){
+  if(!confirm('¿Quitar la firma de este registro para poder corregirlo?')) return;
+  await fetch(`/api/facturas/${mesActual}/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({firmaImg:null, fechaFirma:null, recibidaPor:'', usuario: usuarioActivo})});
+  cargarRegistros();
+}
+
+// ---------- Firma (individual o grupal) ----------
+let ctx, dibujando = false, ultimo = null;
+
+function setupCanvas(){
+  const canvas = $('#canvasFirma');
+  const ratio = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * ratio;
+  canvas.height = rect.height * ratio;
+  ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  ctx.strokeStyle = '#E7ECF5';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  function pos(e){
+    const r = canvas.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x: p.clientX - r.left, y: p.clientY - r.top };
+  }
+  function start(e){ dibujando = true; ultimo = pos(e); e.preventDefault(); e.stopPropagation(); }
+  function move(e){
+    if(!dibujando) return;
+    const p = pos(e);
+    ctx.beginPath(); ctx.moveTo(ultimo.x, ultimo.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ultimo = p; e.preventDefault(); e.stopPropagation();
+  }
+  function end(e){ dibujando = false; if(e) e.preventDefault(); }
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', end, {passive:false});
+}
+
+function limpiarCanvas(){
+  const canvas = $('#canvasFirma');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function abrirFirma(ids){
+  firmaTargetIds = ids;
+  const items = ids.map(id => registros.find(r=>r.id===id)).filter(Boolean);
+  $('#inRecibidaPor').value = '';
+  $('#firmaResumen').innerHTML = items.map(r => `• ${escapeHtml(r.proveedor)} · Doc ${escapeHtml(r.factura)} · ${fmtMoney(r.monto)}`).join('<br>');
+  $('#fechaFirmaLabel').textContent = 'Fecha: ' + new Date().toLocaleString('es-PA');
+
+  document.body.classList.add('firma-activa');
+  abrirModal('modalFirma');
+  setTimeout(() => { setupCanvas(); limpiarCanvas(); }, 50);
+}
+
+function cerrarModalFirma(){
+  document.body.classList.remove('firma-activa');
+  cerrarModal('modalFirma');
+}
+
+$('#btnLimpiarFirma').addEventListener('click', limpiarCanvas);
+
+$('#btnGuardarFirma').addEventListener('click', async () => {
+  const nombre = $('#inRecibidaPor').value.trim();
+  if(!nombre){ alert('Escribe el nombre de quien recibe.'); return; }
+  const canvas = $('#canvasFirma');
+  const blank = document.createElement('canvas');
+  blank.width = canvas.width; blank.height = canvas.height;
+  if(canvas.toDataURL() === blank.toDataURL()){ alert('Falta la firma en el recuadro.'); return; }
+
+  const firmaImg = canvas.toDataURL('image/png');
+  const fechaFirma = new Date().toLocaleString('es-PA');
+
+  if(firmaTargetIds.length > 1){
+    await fetch(`/api/facturas/${mesActual}/firmar-grupo`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ids: firmaTargetIds, recibidaPor: nombre, firmaImg, fechaFirma, usuario: usuarioActivo })
+    });
+    seleccionadas.clear();
+  } else {
+    await fetch(`/api/facturas/${mesActual}/${firmaTargetIds[0]}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ recibidaPor: nombre, firmaImg, fechaFirma, usuario: usuarioActivo })
+    });
+  }
+  cerrarModalFirma();
+  cargarRegistros();
+});
+// Sobreescribimos el cierre por click fuera / cancelar para restaurar el scroll
+document.querySelectorAll('#modalFirma .btn-ghost, #modalFirma').forEach(el=>{});
+$('#modalFirma').querySelector('.modal-actions .btn-ghost').addEventListener('click', cerrarModalFirma);
+
+// ---------- Exportar ----------
+$('#btnExportar').addEventListener('click', () => { window.location.href = `/api/exportar/${mesActual}`; });
+
+// ---------- Búsqueda histórica ----------
+let buscando = false;
+$('#buscador').addEventListener('input', debounce(async (e) => {
+  const q = e.target.value.trim();
+  if(!q){ buscando = false; render(); return; }
+  buscando = true;
+  const res = await fetch(`/api/buscar?q=${encodeURIComponent(q)}`);
+  const data = await res.json();
+  renderBusqueda(data.resultados);
+}, 300));
+
+function renderBusqueda(resultados){
+  const cont = $('#contenedorTabla');
+  if(resultados.length === 0){ cont.innerHTML = `<div class="empty">Sin resultados en los últimos 5 meses.</div>`; return; }
+  const filas = resultados.map(r => `
+    <tr>
+      <td data-label="Mes">${nombreMes(r.mes)}</td>
+      <td data-label="Fecha">${r.fecha || '—'}</td>
+      <td data-label="Proveedor"><strong>${escapeHtml(r.proveedor)}</strong></td>
+      <td data-label="Doc">${escapeHtml(r.factura)}</td>
+      <td data-label="Tipo"><span class="badge badge-${r.tipoDoc||'factura'}">${etiquetaTipo(r.tipoDoc)}</span></td>
+      <td data-label="Monto" class="monto">${fmtMoney(signo(r.tipoDoc)*(r.monto||0))}</td>
+      <td data-label="Recibida por">${r.firmaImg ? `✓ ${escapeHtml(r.recibidaPor||'')}` : '● Pendiente'}</td>
+    </tr>
+  `).join('');
+  cont.innerHTML = `<table><thead><tr>
+    <th>Mes</th><th>Fecha</th><th>Proveedor</th><th>Doc</th><th>Tipo</th><th>Monto</th><th>Recibida por</th>
+  </tr></thead><tbody>${filas}</tbody></table>`;
+}
+function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(()=>fn(...a), ms); }; }
+
+// ---------- Gastos por proveedor ----------
+let chartGastosRef = null;
+async function cargarGastos(){
+  $('#mesGastosLabel').textContent = nombreMes(mesActual);
+  const res = await fetch(`/api/gastos-por-proveedor/${mesActual}`);
+  const data = await res.json();
+  const top = data.proveedores.slice(0, 10);
+
+  const ctx2 = $('#chartGastos').getContext('2d');
+  if(chartGastosRef) chartGastosRef.destroy();
+  chartGastosRef = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: top.map(p=>p.proveedor),
+      datasets: [{
+        label:'Gasto neto',
+        data: top.map(p=>p.total),
+        backgroundColor: 'rgba(214,165,68,0.75)',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ ticks:{ color:'#8A97AE' }, grid:{ display:false } },
+        y:{ ticks:{ color:'#8A97AE' }, grid:{ color:'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+
+  $('#tablaGastos').innerHTML = data.proveedores.length ? `<table><thead><tr><th>Proveedor</th><th>Total neto</th></tr></thead><tbody>
+    ${data.proveedores.map(p=>`<tr><td data-label="Proveedor">${escapeHtml(p.proveedor)}</td><td data-label="Total" class="monto">${fmtMoney(p.total)}</td></tr>`).join('')}
+  </tbody></table>` : `<div class="empty">Sin datos de gasto para este mes.</div>`;
+}
+
+// ---------- Auditoría ----------
+async function cargarAuditoria(){
+  const res = await fetch('/api/auditoria');
+  const data = await res.json();
+  const cont = $('#listaAuditoria');
+  if(!data.log.length){ cont.innerHTML = `<div class="empty">Sin actividad registrada aún.</div>`; return; }
+  cont.innerHTML = data.log.map(e => `
+    <div class="audit-item">
+      <div>
+        <strong>${escapeHtml(e.usuario||'Sin identificar')}</strong> — ${escapeHtml(e.detalle||'')}
+        <div style="color:var(--muted); font-size:11px;">${new Date(e.fecha).toLocaleString('es-PA')} ${e.mes?'· '+nombreMes(e.mes):''}</div>
+      </div>
+      <span class="audit-accion">${e.accion}</span>
+    </div>
+  `).join('');
+}
+
+// ---------- Tiempo real ----------
+socket.on('actualizacion', (info) => { if(info.mes === mesActual && !buscando) cargarRegistros(); });
+
+// ---------- Init ----------
+(async function init(){
+  actualizarLockUI();
+  pedirUsuarioSiHaceFalta();
+  await cargarMeses();
+  await cargarRegistros();
+})();
+</script>
+</body>
+</html>
